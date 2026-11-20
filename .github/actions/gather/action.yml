@@ -1,0 +1,133 @@
+name: "Gather versions for sysexts"
+description: "Publish a per-sysext release containing SHA256SUMS and all available .raw versions"
+inputs:
+  sysexts:
+    description: "Space- or semicolon-separated list of sysexts to gather releases for"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: "Publish release"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SYSEXTS: ${{ inputs.sysexts }}
+      if: (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+      shell: bash
+      run: |
+        set -euxo pipefail
+
+        gh release list --limit 1000 --json tagName > releases.json
+
+        for sysext in $(echo "${SYSEXTS}" | tr ';' ' '); do
+          rm -f ./SHA256SUMS* ./*.raw
+
+          mapfile -t releases < <(
+            jq --arg SYSEXT "${sysext}" --raw-output '
+              map(
+                select(
+                  (.tagName | test("^" + $SYSEXT + "-[0-9]"))
+                  and
+                  (.tagName != $SYSEXT)
+                )
+              )
+              | .[].tagName
+            ' releases.json | sort -V
+          )
+
+          if [[ "${#releases[@]}" -eq 0 ]]; then
+            echo "No versioned releases found for ${sysext}. Skipping."
+            continue
+          fi
+
+          # Keep only the latest version per (Fedora release, arch) target
+          declare -A latest_by_target=()
+          for rel in "${releases[@]}"; do
+            if [[ "$rel" =~ -([0-9]+-(x86-64|arm64))$ ]]; then
+              latest_by_target["${BASH_REMATCH[1]}"]="$rel"
+            fi
+          done
+          mapfile -t selected_releases < <(printf '%s\n' "${latest_by_target[@]}" | sort -V)
+
+          echo "Looking at latest releases for ${sysext}: ${selected_releases[*]}"
+          for rel in "${selected_releases[@]}"; do
+            echo "Fetching artifacts for release: ${rel}"
+            if ! gh release download "${rel}" --pattern "SHA256SUMS" --output "SHA256SUMS.${rel}"; then
+              rm -f "SHA256SUMS.${rel}"
+              continue
+            fi
+            if ! gh release download "${rel}" --pattern "${rel}.raw" --output "${rel}.raw"; then
+              rm -f "SHA256SUMS.${rel}" "${rel}.raw"
+              continue
+            fi
+          done
+
+          if ! compgen -G "./SHA256SUMS.*" > /dev/null; then
+            echo "No downloadable artifacts found for ${sysext}. Skipping."
+            continue
+          fi
+
+          ls ./SHA256SUMS.* | sort -h | xargs cat > SHA256SUMS
+          cp SHA256SUMS "ALL_SHA256SUMS.${sysext}"
+          new="$(sha256sum < SHA256SUMS)"
+
+          echo "Fetching existing SHA256SUMS from release: ${sysext}"
+          gh release download "${sysext}" --pattern "SHA256SUMS" --output SHA256SUMS.old 2>/dev/null || touch SHA256SUMS.old
+          old="$(sha256sum < SHA256SUMS.old)"
+
+          if [[ "${new}" == "${old}" ]]; then
+            echo "No changes for ${sysext} since last release. Skipping."
+          else
+            echo "Creating new release: ${sysext}"
+
+            {
+              echo "Versions available:"
+              echo "\`\`\`"
+              cat ./SHA256SUMS
+              echo "\`\`\`"
+            } > notes
+
+            gh release delete \
+              --cleanup-tag \
+              --yes \
+              "${sysext}" \
+              || true
+
+            sleep 2
+
+            gh release create \
+              --title "${sysext} systemd system extensions for Fedora" \
+              --notes-file notes \
+              "${sysext}" \
+              --latest=false \
+              ./SHA256SUMS ./*.raw
+          fi
+        done
+
+        rm -f ./SHA256SUMS* ./*.raw
+
+        if compgen -G "./ALL_SHA256SUMS.*" > /dev/null; then
+          ls ./ALL_SHA256SUMS.* | sort -h | xargs cat > SHA256SUMS
+
+          {
+            echo "Versions available:"
+            echo "\`\`\`"
+            cat ./SHA256SUMS
+            echo "\`\`\`"
+          } > notes
+
+          gh release delete \
+            --cleanup-tag \
+            --yes \
+            latest \
+            || true
+
+          sleep 2
+
+          gh release create \
+            --title "systemd system extensions for Fedora" \
+            --notes-file notes \
+            latest \
+            --latest=true \
+            ./SHA256SUMS
+        fi

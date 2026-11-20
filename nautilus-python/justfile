@@ -1,0 +1,11 @@
+name := "nautilus-python"
+packages := "nautilus-python"
+version_package := "nautilus-python"
+base_images := "
+quay.io/fedora-ostree-desktops/base-atomic:44 x86_64
+quay.io/fedora-ostree-desktops/base-atomic:45 x86_64
+"
+
+import '../sysext.just'
+
+all: default

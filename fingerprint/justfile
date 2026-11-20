@@ -1,0 +1,39 @@
+name            := "fingerprint"
+packages        := "libfprint"
+version_package := "libfprint"
+base_images     := "
+quay.io/fedora-ostree-desktops/base-atomic:44 x86_64
+quay.io/fedora-ostree-desktops/base-atomic:45 x86_64
+"
+
+import '../sysext.just'
+
+all: default
+
+# Record external source revisions in inputs for CI rebuild detection
+download-manual arch=arch:
+    #!/bin/bash
+    set -euo pipefail
+    if [[ -n "{{debug}}" ]]; then
+        set -x
+    fi
+
+    echo "🔍 Recording external source revisions for fingerprint"
+    git ls-remote https://github.com/vojtapl/synaTudorMiS.git HEAD | awk '{print $1 "  synaTudorMiS"}' >> ./inputs
+    echo "${FPRINTD_REF:-v1.94.3}  fprintd-ref" >> ./inputs
+    sha256sum ./build-synatudor.sh >> ./inputs
+
+# Build and stage synaTudorMiS + patched fprintd into rootfs
+install-manual:
+    #!/bin/bash
+    set -euo pipefail
+    if [[ -n "{{debug}}" ]]; then
+        set -x
+    fi
+
+    echo "🔧 Building synaTudorMiS driver and patched fprintd..."
+    bash ./build-synatudor.sh "${PWD}/rootfs"
+
+# Additional cleanup for synaTudor and fprintd source trees and build artifacts
+clean-driver:
+    rm -rf ./_synaTudor ./_fprintd

@@ -1,0 +1,61 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Secrets, API Keys & Telegram Bot Tokens
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Bot & Container Runtime Artifacts
+*.log
+*.db
+*.sqlite3
+
+# Reverse Engineering & Scratch Files (Butler / APK tools)
+**/scratch/
+*_extracted/
+jadx_*/
+*.apk
+*.xapk
+
+# Testing & Linting
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE & OS Artifacts
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# builder cache
+.dnf-cache
+
+# building temp (need to be cleaned anyway)
+rootfs/
+rpms/
+digest
+inputs
+scripts
+version
+version_id
+_synaTudor/
+_fprintd/
+
+# sysexts RAW files
+*.raw

@@ -1,0 +1,13 @@
+name := "snapper"
+packages := "snapper"
+version_package := "snapper"
+files := "usr"
+upholds := "snapper-timeline.timer snapper-cleanup.timer"
+base_images := "
+quay.io/fedora-ostree-desktops/base-atomic:44 x86_64
+quay.io/fedora-ostree-desktops/base-atomic:45 x86_64
+"
+
+import '../sysext.just'
+
+all: default
