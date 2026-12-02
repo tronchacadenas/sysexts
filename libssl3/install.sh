@@ -72,28 +72,26 @@ if [[ -n "$RAW_IMAGE" ]]; then
 fi
 
 DEPLOYED_IMAGE="$(find "$EXTENSIONS_D" -maxdepth 1 -name "${NAME}-*-${HOST_VERSION_ID}-*.raw" 2>/dev/null | sort -V | tail -1 || true)"
+LINK="/var/lib/extensions/${NAME}.raw"
 
-# Bootstrap via systemd-sysext if sysexts-manager is installed but cannot run yet
-# (e.g., because sysexts-manager itself is missing libssl.so.3 on Fedora 45).
-if command -v sysexts-manager >/dev/null 2>&1 && ! sysexts_manager_runnable; then
-    if [[ -z "$DEPLOYED_IMAGE" ]]; then
-        echo "❌ sysexts-manager cannot run (likely missing libssl.so.3) and no local ${NAME}-*-${HOST_VERSION_ID}-*.raw was found."
-        echo "   Build it first from the repo root:"
-        echo "     ./manage.sh build ${NAME} ${HOST_VERSION_ID}"
-        exit 1
-    fi
+activate_static_symlink() {
+    local image="$1"
     mkdir -p /var/lib/extensions
-    ln -sf "$DEPLOYED_IMAGE" "/var/lib/extensions/${NAME}.raw"
+    ln -snf "$image" "$LINK"
+    restorecon -v "$LINK" "$image" 2>/dev/null || true
+    info "Symlink: $LINK → $image"
     systemd-sysext refresh
-    info "Bootstrapped ${NAME} via systemd-sysext so sysexts-manager can execute"
+    info "systemd-sysext refreshed"
+}
+
+# Always keep /var/lib/extensions/libssl3.raw active so systemd-sysext merges
+# libssl3 natively at boot (sysexts-manager itself depends on libssl.so.3 and
+# cannot run at boot until libssl3 is merged).
+if [[ -n "$DEPLOYED_IMAGE" ]]; then
+    activate_static_symlink "$DEPLOYED_IMAGE"
 fi
 
 if sysexts_manager_runnable; then
-    if [[ -L "/var/lib/extensions/${NAME}.raw" || -e "/var/lib/extensions/${NAME}.raw" ]]; then
-        rm -f "/var/lib/extensions/${NAME}.raw"
-        info "Removed legacy static symlink /var/lib/extensions/${NAME}.raw"
-    fi
-
     if [[ ! -f "/etc/sysexts-manager/${NAME}.conf" ]]; then
         sysexts-manager add "${NAME}" "${SYSEXT_URL}"
         info "Registered ${NAME} with sysexts-manager (${SYSEXT_URL})"
@@ -101,29 +99,25 @@ if sysexts_manager_runnable; then
         skip "sysexts-manager config /etc/sysexts-manager/${NAME}.conf"
     fi
 
-    if ! find "$EXTENSIONS_D" -maxdepth 1 -name "${NAME}-*-${HOST_VERSION_ID}-*.raw" | grep -q .; then
+    if [[ -z "$DEPLOYED_IMAGE" ]]; then
         echo "  ⬇️  No local ${NAME} image for Fedora ${HOST_VERSION_ID}; fetching via sysexts-manager..."
         sysexts-manager update
+        DEPLOYED_IMAGE="$(find "$EXTENSIONS_D" -maxdepth 1 -name "${NAME}-*-${HOST_VERSION_ID}-*.raw" 2>/dev/null | sort -V | tail -1 || true)"
+        if [[ -z "$DEPLOYED_IMAGE" ]]; then
+            echo "❌ Failed to fetch ${NAME}-*-${HOST_VERSION_ID}-*.raw via sysexts-manager."
+            exit 1
+        fi
+        activate_static_symlink "$DEPLOYED_IMAGE"
     fi
 
     sysexts-manager enable "${NAME}"
     sysexts-manager refresh
     info "sysexts-manager enabled and refreshed ${NAME}"
-else
-    if [[ -z "$DEPLOYED_IMAGE" ]]; then
-        echo "❌ No ${NAME}-*-${HOST_VERSION_ID}-*.raw found in $SCRIPT_DIR and sysexts-manager is not installed."
-        echo "   Build it first from the repo root:"
-        echo "     ./manage.sh build ${NAME} ${HOST_VERSION_ID}"
-        exit 1
-    fi
-
-    mkdir -p /var/lib/extensions
-    LINK="/var/lib/extensions/${NAME}.raw"
-    ln -sf "$DEPLOYED_IMAGE" "$LINK"
-    info "Symlink: $LINK → $DEPLOYED_IMAGE"
-
-    systemd-sysext refresh
-    info "systemd-sysext refreshed"
+elif [[ -z "$DEPLOYED_IMAGE" ]]; then
+    echo "❌ No ${NAME}-*-${HOST_VERSION_ID}-*.raw found in $SCRIPT_DIR or $EXTENSIONS_D, and sysexts-manager cannot run."
+    echo "   Build it first from the repo root:"
+    echo "     ./manage.sh build ${NAME} ${HOST_VERSION_ID}"
+    exit 1
 fi
 
 # ---------------------------------------------------------------------------

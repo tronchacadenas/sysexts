@@ -46,8 +46,8 @@ sudo bash libssl3/install.sh
 
 The script is **idempotent**:
 - Copies a matching local `.raw` image (for Fedora 45) into `/var/lib/extensions.d/` and prunes superseded images
-- Bootstraps via `/var/lib/extensions/libssl3.raw` and `systemd-sysext refresh` if `sysexts-manager` cannot execute yet due to the missing `libssl.so.3`
-- Registers and enables `libssl3` via `sysexts-manager` (or keeps `/var/lib/extensions/libssl3.raw` if `sysexts-manager` is not installed)
+- Creates and keeps the static symlink `/var/lib/extensions/libssl3.raw` with `restorecon` applied and refreshes `systemd-sysext`, ensuring `libssl3` merges natively at boot even before `sysexts-manager` runs
+- Registers and enables `libssl3` via `sysexts-manager` (if runnable)
 - Verifies `/usr/lib64/libssl.so.3` and `/usr/lib64/libcrypto.so.3`, restores SELinux labels, and runs `ldconfig`
 
 ## Uninstall
