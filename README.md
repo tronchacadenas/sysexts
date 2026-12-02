@@ -1,5 +1,8 @@
 # System Extensions (`systemd-sysext`) for Fedora Silverblue
 
+> [!WARNING]
+> **AI-Assisted Development Disclaimer:** The recipes, host setup/uninstall scripts, and automation in this repository were developed with the assistance of AI. While tested on Fedora Silverblue, **review all scripts, sysext contents, and system changes before running them with `sudo` on your machine**—use at your own risk.
+
 This repository contains recipes, host setup scripts, and automated CI builds for [systemd system extensions](https://www.freedesktop.org/software/systemd/man/latest/systemd-sysext.html) (`systemd-sysext`) targeting **Fedora Silverblue / Atomic Desktops** (**Fedora 44 & 45**, `x86_64`).
 
 System extensions overlay packages, drivers, and systemd units onto `/usr` cleanly—**without `rpm-ostree` package layering or modifying the base OS deployment**.
