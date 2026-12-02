@@ -22,6 +22,7 @@ sudo sysexts-manager refresh
 
 Available extension names:
 - `fingerprint`
+- `libssl3`
 - `nautilus-python`
 - `snapper`
 
@@ -49,6 +50,7 @@ sudo sysexts-manager refresh
 | Extension | Supported Releases | Purpose | Highlights |
 | :--- | :--- | :--- | :--- |
 | [**fingerprint**](fingerprint/README.md) | Fedora 44, 45 (`x86_64`) | Synaptics Tudor Driver | Bundles `synaTudorMiS` (`libfprint-2` fork) and patched `fprintd` with persistent pairing for USB `06cb:00ff`. |
+| [**libssl3**](libssl3/README.md) | Fedora 45 (`x86_64`) | OpenSSL 3 Compatibility | Provides `libssl.so.3` / `libcrypto.so.3` (`openssl3-libs`) on Fedora 45 for `sysexts-manager` and other F44-linked binaries. |
 | [**nautilus-python**](nautilus-python/README.md) | Fedora 44, 45 (`x86_64`) | Nautilus Python Loader | Enables Python scripts (e.g. `nautilus-admin`, `nautilus-copy-path`) in GNOME Files. |
 | [**snapper**](snapper/README.md) | Fedora 44, 45 (`x86_64`) | Automated Btrfs Snapshots | Sets up non-root snapshots for user subvolumes with baked-in persistent daily (`01:00`) and hourly cleanup timers. |
 

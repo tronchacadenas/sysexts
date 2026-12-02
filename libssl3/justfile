@@ -1,0 +1,11 @@
+name := "libssl3"
+packages := "openssl3-libs"
+version_package := "openssl3-libs"
+dnf_weak_deps := "false"
+base_images := "
+quay.io/fedora-ostree-desktops/base-atomic:45 x86_64
+"
+
+import '../sysext.just'
+
+all: default

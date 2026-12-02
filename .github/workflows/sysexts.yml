@@ -69,6 +69,13 @@ jobs:
           sysext: "fingerprint"
           image: ${{ env.IMAGE }}
 
+      - name: "Build sysext: libssl3"
+        if: ${{ matrix.release == '45' }}
+        uses: ./.github/actions/build
+        with:
+          sysext: "libssl3"
+          image: ${{ env.IMAGE }}
+
   publish-sysexts:
     runs-on: "ubuntu-24.04"
     container:
@@ -88,4 +95,4 @@ jobs:
       - name: "Gather all sysexts releases"
         uses: ./.github/actions/gather
         with:
-          sysexts: "snapper nautilus-python fingerprint"
+          sysexts: "snapper nautilus-python fingerprint libssl3"
